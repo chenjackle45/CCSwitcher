@@ -1,10 +1,10 @@
 /* Widget Configuration */
 "Monitor your Claude Code account usage, costs, and activity." = "Überwachen Sie Nutzung, Kosten und Aktivität Ihres Claude Code Kontos.";
-"CCSwitcher Rings" = "CCSwitcher Ringe";
+"CCSwitcher+ Rings" = "CCSwitcher+ Ringe";
 "Session and weekly usage shown as circular progress rings." = "Sitzungs- und wöchentliche Nutzung als Kreisfortschrittsringe.";
 
 /* Widget Views */
-"Open CCSwitcher" = "CCSwitcher öffnen";
+"Open CCSwitcher+" = "CCSwitcher+ öffnen";
 "to load data" = "um Daten zu laden";
 "today" = "heute";
 "No accounts" = "Keine Konten";

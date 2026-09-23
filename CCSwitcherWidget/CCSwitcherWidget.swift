@@ -97,7 +97,7 @@ struct CCSwitcherWidgetEntryView: View {
                 .font(.system(size: 28))
                 .foregroundStyle(brandColor)
                 .widgetAccentable()
-            Text("Open CCSwitcher")
+            Text("Open CCSwitcher+")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text("to load data")
@@ -130,7 +130,7 @@ private struct SmallWidgetView: View {
                         PlanBadge(text: sub)
                     }
                 } else {
-                    Text("CCSwitcher")
+                    Text("CCSwitcher+")
                         .font(.caption.weight(.semibold))
                     Spacer()
                 }
@@ -512,7 +512,7 @@ private struct CircleWidgetView: View {
         VStack(spacing: 8) {
             // Header — show account name instead of app name
             HStack(spacing: 5) {
-                Text(activeAccount?.displayName ?? "CCSwitcher")
+                Text(activeAccount?.displayName ?? "CCSwitcher+")
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                 Spacer()
@@ -615,7 +615,7 @@ private struct CircleWidgetEntryView: View {
                 Image(systemName: "brain.head.profile")
                     .font(.system(size: 28))
                     .foregroundStyle(brandColor)
-                Text("Open CCSwitcher")
+                Text("Open CCSwitcher+")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Text("to load data")
@@ -660,7 +660,7 @@ struct CCSwitcherWidget: Widget {
             CCSwitcherWidgetEntryView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("CCSwitcher")
+        .configurationDisplayName("CCSwitcher+")
         .description("Monitor your Claude Code account usage, costs, and activity.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
@@ -674,7 +674,7 @@ struct CCSwitcherCircleWidget: Widget {
             CircleWidgetEntryView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("CCSwitcher Rings")
+        .configurationDisplayName("CCSwitcher+ Rings")
         .description("Session and weekly usage shown as circular progress rings.")
         .supportedFamilies([.systemSmall])
     }

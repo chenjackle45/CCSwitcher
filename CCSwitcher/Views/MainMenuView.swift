@@ -258,7 +258,7 @@ struct MainMenuView: View {
                         .font(.caption)
                         .foregroundStyle(.textSecondary)
                 } else {
-                    Text("CCSwitcher")
+                    Text("CCSwitcher+")
                         .font(.headline)
                     Text("No account connected")
                         .font(.caption)
