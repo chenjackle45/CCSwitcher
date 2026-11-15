@@ -20,4 +20,5 @@
 "Cost" = "Cost";
 "Weekly · Fable" = "Weekly · Fable";
 "Top to bottom: Session / Weekly / Fable" = "Top to bottom: Session / Weekly / Fable";
+"%lld more accounts not shown" = "Not shown: %lld more";
 "%lld%% left" = "%lld%% left";

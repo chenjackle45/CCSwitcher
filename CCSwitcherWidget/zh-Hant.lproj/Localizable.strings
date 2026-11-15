@@ -20,4 +20,5 @@
 "Cost" = "費用";
 "Weekly · Fable" = "每週 · Fable";
 "Top to bottom: Session / Weekly / Fable" = "上→下：工作階段／每週／Fable";
+"%lld more accounts not shown" = "還有 %lld 個帳號未顯示";
 "%lld%% left" = "剩 %lld%%";

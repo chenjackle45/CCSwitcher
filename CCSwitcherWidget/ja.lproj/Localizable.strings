@@ -20,4 +20,5 @@
 "Cost" = "コスト";
 "Weekly · Fable" = "週間 · Fable";
 "Top to bottom: Session / Weekly / Fable" = "上から：セッション／週間／Fable";
+"%lld more accounts not shown" = "ほかに %lld 件のアカウント（非表示）";
 "%lld%% left" = "残り %lld%%";

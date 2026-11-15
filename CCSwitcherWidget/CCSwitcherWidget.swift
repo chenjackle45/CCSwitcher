@@ -82,7 +82,9 @@ struct CCSwitcherWidgetEntryView: View {
             case .systemMedium:
                 MediumWidgetView(data: data)
             case .systemLarge:
-                LargeWidgetView(data: data)
+                LargeWidgetView(data: data, columns: 1)
+            case .systemExtraLarge:
+                LargeWidgetView(data: data, columns: 2)
             default:
                 SmallWidgetView(data: data)
             }
@@ -379,10 +381,13 @@ private struct MediumWidgetView: View {
 
 private struct LargeWidgetView: View {
     let data: WidgetData
+    /// 1 for the large widget; 2 for extra-large, which is twice as wide but
+    /// no taller, so it fits a second column of the same rows.
+    let columns: Int
     @Environment(\.colorScheme) private var scheme
 
-    /// One compact row per account so eight accounts fit (issue #35).
-    private static let maxAccounts = 8
+    /// One compact row per account so eight accounts fit a column (issue #35).
+    private static let rowsPerColumn = 8
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -405,19 +410,35 @@ private struct LargeWidgetView: View {
                 activityStat(icon: "dollarsign.circle", value: formatCost(data.todayCost), label: "Cost")
             }
 
-            // Per-account rows
-            VStack(spacing: 0) {
-                ForEach(Array(data.accounts.prefix(Self.maxAccounts).enumerated()), id: \.offset) { index, account in
-                    if index > 0 {
-                        Rectangle()
-                            .fill(.quaternary)
-                            .frame(height: 0.5)
+            // Per-account rows, filling the left column first so the order
+            // the user dragged them into reads top to bottom, then across.
+            HStack(alignment: .top, spacing: 16) {
+                ForEach(0..<columns, id: \.self) { column in
+                    let start = column * Self.rowsPerColumn
+                    let rows = data.accounts.dropFirst(start).prefix(Self.rowsPerColumn)
+                    VStack(spacing: 0) {
+                        ForEach(Array(rows.enumerated()), id: \.offset) { index, account in
+                            if index > 0 {
+                                Rectangle()
+                                    .fill(.quaternary)
+                                    .frame(height: 0.5)
+                            }
+                            accountRow(account)
+                        }
                     }
-                    accountRow(account)
+                    .frame(maxWidth: .infinity, alignment: .top)
                 }
             }
 
             Spacer(minLength: 0)
+
+            // Accounts past the last row would otherwise vanish without a trace.
+            let hidden = data.accounts.count - columns * Self.rowsPerColumn
+            if hidden > 0 {
+                Text("\(hidden) more accounts not shown")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
         }
     }
 
@@ -662,7 +683,7 @@ struct CCSwitcherWidget: Widget {
         }
         .configurationDisplayName("CCSwitcher+")
         .description("Monitor your Claude Code account usage, costs, and activity.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
     }
 }
 
@@ -706,6 +727,12 @@ struct CCSwitcherWidgetBundle: WidgetBundle {
 }
 
 #Preview("Large", as: .systemLarge) {
+    CCSwitcherWidget()
+} timeline: {
+    CCSwitcherEntry.placeholder
+}
+
+#Preview("Extra Large", as: .systemExtraLarge) {
     CCSwitcherWidget()
 } timeline: {
     CCSwitcherEntry.placeholder

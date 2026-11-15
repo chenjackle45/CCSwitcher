@@ -20,4 +20,5 @@
 "Cost" = "费用";
 "Weekly · Fable" = "每周 · Fable";
 "Top to bottom: Session / Weekly / Fable" = "上→下：会话／每周／Fable";
+"%lld more accounts not shown" = "还有 %lld 个账号未显示";
 "%lld%% left" = "剩 %lld%%";
