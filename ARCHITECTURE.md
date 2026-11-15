@@ -440,8 +440,23 @@ Step 4: Capture fresh token for the target account
 
 Step 5: Update app state
 
-    Account-A becomes active (it's what CLI is using now).
-    User can switch back to B whenever they want.
+    Account-A is marked active (it's what CLI is using now).
+
+Step 6: Switch back to the previously active account (still inside the gate)
+
+    Re-authenticating repairs a backup; it is not a switch. So if B was
+    active before, B is switched back in through the normal switch path:
+    Backup UUID-B → LIVE, verified, rolled back on failure. B's auto-switch
+    cooldown is left as it was.
+
+    Stays on A instead (and says why) when:
+      - Step 4 failed — LIVE is the only copy of T-A'; switching away loses it.
+      - Step 1 could not back B up — the stored B backup may hold a token
+        that has rotated since, so writing it live could leave a dead login.
+    No switch back when A was already the active account, or none was.
+
+    Residual: `claude auth login` writes LIVE itself, so between the browser
+    login completing and Step 6, the CLI is briefly on A.
 ```
 
 ---

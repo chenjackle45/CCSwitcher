@@ -993,13 +993,50 @@ final class AppState: ObservableObject {
         isLoggingIn = true
         errorMessage = nil
 
-        let result = await credentialGate.withGate("reauth") {
-            await performReauth(account)
+        let result = await credentialGate.withGate("reauth") { () -> ReauthResult in
+            // Read after the wait for the gate, like every other decision here.
+            let previous = activeAccount
+            let cooldownStart = lastAutoSwitchAt
+            let result = await performReauth(account)
+
+            // Re-authenticating repairs a stored credential; it is not a switch.
+            // `claude auth login` leaves the CLI on the re-authenticated account,
+            // so put the account the user was on back, through the same path a
+            // manual switch takes.
+            guard case .completed(let captured, let previousBackedUp) = result,
+                  let previous, previous.id != account.id else { return result }
+            // Without the fresh capture, the live credential is the only copy
+            // of this login; switching away would throw it away.
+            guard captured else { return result }
+            // Without a backup taken just before the login, the stored one may
+            // hold a token that has since rotated; writing it live would leave
+            // the user on a dead sign-in instead.
+            guard previousBackedUp else {
+                errorMessage = String(localized: "Re-authenticated \(account.email), but \(previous.email)'s sign-in could not be backed up safely beforehand, so \(account.email) stays active. Switch back manually if needed.", bundle: L10n.bundle)
+                log.warning("[reauth] Not switching back to \(previous.id): its pre-login backup was not taken")
+                return result
+            }
+            log.info("[reauth] Switching back to the previously active account \(previous.id)...")
+            if let outcome = await performSwitch(to: previous) {
+                // The user never left this account, so its cooldown is not reset.
+                lastAutoSwitchAt = cooldownStart
+                if let shadowedBy = outcome.shadowedBy {
+                    errorMessage = String(localized: "Switched to \(previous.email), but the Claude CLI is authenticating via \(shadowedBy) instead of the stored login, so it will not use this account.", bundle: L10n.bundle)
+                }
+            } else {
+                let cause = errorMessage ?? ""
+                errorMessage = String(localized: "Re-authenticated \(account.email), but switching back to \(previous.email) failed: \(cause)", bundle: L10n.bundle)
+            }
+            return result
         }
         isLoggingIn = false
 
-        guard case .completed(let captured) = result else { return }
+        guard case .completed(let captured, _) = result else { return }
+        // `refresh()` clears errorMessage; what the switch-back has to say
+        // outlives it.
+        let carriedError = errorMessage
         await refresh()
+        if let carriedError { errorMessage = carriedError }
         if captured {
             log.info("[reauth] ===== Re-authentication completed =====")
         } else {
@@ -1012,8 +1049,10 @@ final class AppState: ObservableObject {
     private enum ReauthResult {
         case stopped
         /// The CLI is on the target account now; `captured` says whether the
-        /// stored backup was updated to match.
-        case completed(captured: Bool)
+        /// stored backup was updated to match, `previousBackedUp` whether the
+        /// account active before the login was backed up first (false when
+        /// there was none, or it was the target itself).
+        case completed(captured: Bool, previousBackedUp: Bool)
     }
 
     /// The re-authentication itself. **The caller must hold `credentialGate`**
@@ -1026,9 +1065,10 @@ final class AppState: ObservableObject {
         }
         do {
             // 1. Back up current active account before login overwrites it
+            var previousBackedUp = false
             if let current = activeAccount, current.id != account.id {
                 log.info("[reauth] Backing up current account before login...")
-                await captureLiveCredential(as: current)
+                previousBackedUp = await captureLiveCredential(as: current)
             }
 
             // 2. Run login
@@ -1068,18 +1108,20 @@ final class AppState: ObservableObject {
                 accounts[index].orgName = status.orgName
                 accounts[index].subscriptionType = status.subscriptionType
 
-                // Mark this account as active (it's what the CLI is now using)
+                // Mark this account as active (it's what the CLI is now using).
+                // The caller switches back to the previous account when it can;
+                // this is also what lets that switch see a change to make.
                 for i in accounts.indices {
                     accounts[i].isActive = (i == index)
                 }
                 activeAccount = accounts[index]
-                // A re-authentication is a deliberate account choice; grant it
-                // the same auto-switch grace period a manual switch gets.
+                // If the caller cannot switch back, the CLI really did change
+                // accounts; grant it the grace period a manual switch gets.
                 lastAutoSwitchAt = Date()
                 saveAccounts()
             }
 
-            return .completed(captured: captured)
+            return .completed(captured: captured, previousBackedUp: previousBackedUp)
         } catch {
             errorMessage = error.localizedDescription
             log.error("[reauth] Error: \(error.localizedDescription)")

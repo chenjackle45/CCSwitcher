@@ -104,6 +104,8 @@
 "Logged in as %@, but expected %@. Credentials not updated." = "登入帳號為 %1$@，但預期為 %2$@。憑證未更新。";
 "Claude CLI is authenticating via %@ instead of a stored claude.ai login, so it reports no account. Unset ANTHROPIC_AUTH_TOKEN / CLAUDE_CODE_OAUTH_TOKEN / ANTHROPIC_PROFILE and remove any apiKeyHelper, then try again." = "Claude CLI 正在透過 %@ 進行認證，而不是使用已儲存的 claude.ai 登入，因此不會報告帳號。請取消 ANTHROPIC_AUTH_TOKEN / CLAUDE_CODE_OAUTH_TOKEN / ANTHROPIC_PROFILE，並移除所有 apiKeyHelper，然後再試一次。";
 "Switched to %@, but the Claude CLI is authenticating via %@ instead of the stored login, so it will not use this account." = "已切換到 %1$@，但 Claude CLI 正在透過 %2$@ 認證，而不是使用已儲存的登入，因此不會使用此帳號。";
+"Re-authenticated %@, but %@'s sign-in could not be backed up safely beforehand, so %@ stays active. Switch back manually if needed." = "已重新認證 %1$@，但認證前無法安全備份 %2$@ 的登入，所以目前維持使用 %3$@。需要的話請手動切回。";
+"Re-authenticated %@, but switching back to %@ failed: %@" = "已重新認證 %1$@，但切回 %2$@ 失敗：%3$@";
 "Token expired. Switch to refresh." = "權杖已過期。切換以重新整理。";
 "Token expired. Switch to this account to refresh." = "權杖已過期。切換到此帳號以重新整理。";
 "API Rate Limited. Try again later." = "API 請求次數受限。請稍後再試。";
