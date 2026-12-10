@@ -77,13 +77,12 @@ struct MainMenuView: View {
     @State private var chromeHeight: CGFloat = 180
 
     enum Tab: String, CaseIterable {
-        case usage, costs, accounts
+        case usage, costs
 
         var localizedTitle: LocalizedStringKey {
             switch self {
             case .usage: "Usage"
             case .costs: "Costs"
-            case .accounts: "Accounts"
             }
         }
 
@@ -91,7 +90,6 @@ struct MainMenuView: View {
             switch self {
             case .usage: "chart.bar.fill"
             case .costs: "dollarsign.circle.fill"
-            case .accounts: "person.2.fill"
             }
         }
     }
@@ -118,8 +116,6 @@ struct MainMenuView: View {
                     UsageDashboardView()
                 case .costs:
                     CostDetailView()
-                case .accounts:
-                    AccountSwitcherView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

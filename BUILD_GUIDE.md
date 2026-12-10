@@ -32,9 +32,8 @@ CCSwitcher/
 │   │   └── UsageData.swift        # Usage data models (stats cache, sessions)
 │   ├── Views/
 │   │   ├── MainMenuView.swift     # Main popover content
-│   │   ├── UsageDashboardView.swift  # Usage stats display
+│   │   ├── UsageDashboardView.swift  # Usage stats + per-account actions
 │   │   ├── UsageChartView.swift   # Bar chart for daily activity
-│   │   ├── AccountSwitcherView.swift # Account list + switching UI
 │   │   └── SettingsView.swift     # Settings window (TabView)
 │   ├── Services/
 │   │   ├── KeychainService.swift  # macOS Keychain read/write

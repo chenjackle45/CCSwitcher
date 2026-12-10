@@ -546,7 +546,6 @@ diagnoseTokenHealth()
     │  SwiftUI Views           │
     │  ├── MainMenuView        │
     │  ├── UsageDashboardView  │
-    │  ├── AccountSwitcherView │
     │  └── SettingsView        │
     └──────────────────────────┘
 ```

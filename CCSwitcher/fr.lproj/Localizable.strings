@@ -28,7 +28,6 @@
 "Check for Updates" = "Vérifier les mises à jour";
 "Easily switch between Claude Code accounts and monitor usage." = "Basculez facilement entre les comptes Claude Code et surveillez l'utilisation.";
 "Loading usage data..." = "Chargement des données d'utilisation...";
-"Usage data unavailable" = "Données d'utilisation indisponibles";
 "Today's API-Equivalent Cost" = "Coût équivalent API du jour";
 "Today's Activity" = "Activité du jour";
 "Turns" = "Tours";
@@ -174,3 +173,11 @@
 "Used" = "Utilisé";
 "Remaining" = "Restant";
 "%lld%% left" = "%lld %% restant";
+"Re-authenticate" = "Réauthentifier";
+"More actions" = "Plus d'actions";
+"Usage summary" = "Résumé d'utilisation";
+"Today, API-equivalent" = "Aujourd'hui, équiv. API";
+"Weekly, all accounts" = "Semaine, tous comptes";
+"Session expired" = "Session expirée";
+"Save label" = "Enregistrer le libellé";
+"Cancel editing" = "Annuler la modification";

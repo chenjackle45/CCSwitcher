@@ -28,7 +28,6 @@
 "Check for Updates" = "アップデートを確認";
 "Easily switch between Claude Code accounts and monitor usage." = "Claude Code アカウントの切り替えと使用状況の監視を簡単に。";
 "Loading usage data..." = "使用データを読み込み中...";
-"Usage data unavailable" = "使用データが利用不可";
 "Today's API-Equivalent Cost" = "本日の API 換算コスト";
 "Today's Activity" = "本日のアクティビティ";
 "Turns" = "ターン";
@@ -174,3 +173,11 @@
 "Used" = "使用済み";
 "Remaining" = "残り";
 "%lld%% left" = "残り %lld%%";
+"Re-authenticate" = "再認証";
+"More actions" = "その他の操作";
+"Usage summary" = "使用量の概要";
+"Today, API-equivalent" = "本日の API 換算";
+"Weekly, all accounts" = "全アカウント週合計";
+"Session expired" = "セッションの期限切れ";
+"Save label" = "ラベルを保存";
+"Cancel editing" = "編集をキャンセル";

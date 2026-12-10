@@ -28,7 +28,6 @@
 "Check for Updates" = "檢查更新";
 "Easily switch between Claude Code accounts and monitor usage." = "輕鬆切換 Claude Code 帳號並監控用量。";
 "Loading usage data..." = "正在載入用量資料...";
-"Usage data unavailable" = "用量資料不可用";
 "Today's API-Equivalent Cost" = "今日 API 等效費用";
 "Today's Activity" = "今日活動";
 "Turns" = "對話";
@@ -174,3 +173,11 @@
 "Used" = "已用";
 "Remaining" = "剩餘";
 "%lld%% left" = "剩 %lld%%";
+"Re-authenticate" = "重新認證";
+"More actions" = "更多動作";
+"Usage summary" = "用量摘要";
+"Today, API-equivalent" = "今日 API 等效";
+"Weekly, all accounts" = "跨帳號週合計";
+"Session expired" = "工作階段已過期";
+"Save label" = "儲存標籤";
+"Cancel editing" = "取消編輯";

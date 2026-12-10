@@ -28,6 +28,14 @@ struct UsageDashboardView: View {
     @AppStorage(UsageDisplaySetting.showsRemainingKey) private var showsRemainingUsage = false
     /// The card a dragged account would land on; its outline turns brand-coloured.
     @State private var dropTargetId: UUID?
+    @State private var editingAccountId: UUID?
+    @State private var editingLabel = ""
+    /// Folded by default so the accounts are on the first screen.
+    @AppStorage("usageSummaryExpanded") private var isSummaryExpanded = false
+
+    /// A login or switch is under way; the guards in AppState would skip any
+    /// further click, so the buttons say so instead of silently doing nothing.
+    private var isBusy: Bool { appState.isLoggingIn || appState.isSwitching }
 
     var body: some View {
         ScrollView {
@@ -44,28 +52,32 @@ struct UsageDashboardView: View {
                     .padding(.vertical, 40)
                 } else if appState.accounts.isEmpty {
                     VStack(spacing: 12) {
-                        Image(systemName: "chart.bar.xaxis")
-                            .font(.system(size: 32))
+                        Image(systemName: "person.crop.circle.badge.plus")
+                            .font(.system(size: 36))
                             .foregroundStyle(.textSecondary)
-                        Text("Usage data unavailable")
-                            .font(.subheadline)
+                        Text("No Accounts")
+                            .font(.headline)
+                        Text("Sign in to a Claude Code account to get started.")
+                            .font(.caption)
                             .foregroundStyle(.textSecondary)
+                            .multilineTextAlignment(.center)
+                        // The only thing to do here, right under the line that says so.
+                        addAccountSection
+                            .padding(.top, 4)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 40)
+                    .padding(.vertical, 32)
+                    .sectionPadding()
                 } else {
-                    // Today's cost banner (local parsing, no API needed)
-                    todayCostBanner
+                    // Today's cost, activity and the cross-account weekly total,
+                    // folded into one line by default so the first screen reaches
+                    // the accounts — where the "switch" a 99% card calls for lives.
+                    summarySection
 
-                    // Today's activity stats
-                    todayActivityCard
-
-                    // Weekly consumption total across ALL accounts
-                    weeklyTotalCard
+                    accountsHeader
 
                     ForEach(appState.accounts) { account in
                         accountUsageCard(account: account, usage: appState.accountUsage[account.id])
-                            .draggable(account.id.uuidString)
                             .dropDestination(for: String.self) { items, _ in
                                 dropTargetId = nil
                                 guard let dragged = items.first.flatMap(UUID.init(uuidString:)) else { return false }
@@ -74,19 +86,19 @@ struct UsageDashboardView: View {
                                 dropTargetId = targeted ? account.id : (dropTargetId == account.id ? nil : dropTargetId)
                             }
                     }
-                }
 
-                // Last updated
-                if let lastRefresh = appState.lastUsageRefresh {
-                    HStack(spacing: 4) {
-                        Spacer()
-                        Image(systemName: "arrow.clockwise")
-                            .font(.caption2)
-                        Text(lastRefresh, style: .relative)
+                    // Last updated
+                    if let lastRefresh = appState.lastUsageRefresh {
+                        HStack(spacing: 4) {
+                            Spacer()
+                            Image(systemName: "arrow.clockwise")
+                                .font(.caption2)
+                            Text(lastRefresh, style: .relative)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.textSecondary)
+                        .padding(.horizontal, 16)
                     }
-                    .font(.caption)
-                    .foregroundStyle(.textSecondary)
-                    .padding(.horizontal, 16)
                 }
             }
             .padding(.vertical, 12)
@@ -95,6 +107,132 @@ struct UsageDashboardView: View {
             // See MainMenuView.swift for the measurement contract.
             .measureUsageContentHeight()
         }
+        .safeAreaInset(edge: .bottom) {
+            // The empty page shows the same state in place of its button.
+            if appState.isLoggingIn && !appState.accounts.isEmpty {
+                addAccountSection
+                    .sectionPadding()
+                    .padding(.vertical, 8)
+                    .background(.bar)
+            }
+        }
+    }
+
+    // MARK: - Summary & Accounts Header
+
+    private var summarySection: some View {
+        VStack(spacing: 16) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { isSummaryExpanded.toggle() }
+            } label: {
+                summaryStrip
+            }
+            .buttonStyle(.plain)
+
+            if isSummaryExpanded {
+                todayCostBanner
+                todayActivityCard
+                weeklyTotalCard
+            }
+        }
+    }
+
+    /// Folded: today's cost and the weekly total across accounts, each named
+    /// so the total is not read as one account's weekly figure. Expanded: just
+    /// a title, so no number shows twice.
+    private var summaryStrip: some View {
+        let cost = appState.costSummary.todayCost
+        let weekly = appState.weeklyConsumptionSummary
+        return HStack(spacing: 12) {
+            if isSummaryExpanded {
+                Text("Usage summary")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.textPrimary)
+            } else {
+                // Labels where they fit; longer languages (de, fr) fall back to
+                // icons — a fixed-size row wider than the popover widens the page.
+                ViewThatFits(in: .horizontal) {
+                    summaryFigures(cost: cost, weekly: weekly, labelled: true)
+                    summaryFigures(cost: cost, weekly: weekly, labelled: false)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.down")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.textSecondary)
+                .rotationEffect(.degrees(isSummaryExpanded ? 180 : 0))
+        }
+        .font(.subheadline)
+        .lineLimit(1)
+        .padding(.horizontal, AppStyle.cardPadding)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .background(
+            RoundedRectangle(cornerRadius: AppStyle.cardCornerRadius)
+                .fill(.cardFill)
+                .strokeBorder(.cardBorder, lineWidth: 1)
+        )
+        .sectionPadding()
+    }
+
+    private func summaryFigures(cost: Double, weekly: AppState.WeeklyConsumptionSummary, labelled: Bool) -> some View {
+        HStack(spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                if labelled {
+                    Text("Today, API-equivalent").font(.caption).foregroundStyle(.textSecondary)
+                } else {
+                    Image(systemName: "dollarsign.circle").foregroundStyle(.brand)
+                        .accessibilityLabel(Text("Today, API-equivalent"))
+                }
+                Text(cost >= 1 ? String(format: "$%.2f", cost) : String(format: "$%.4f", cost))
+                    .fontWeight(.semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(.textPrimary)
+            }
+            .fixedSize()
+            if weekly.hasData {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    if labelled {
+                        Text("Weekly, all accounts").font(.caption).foregroundStyle(.textSecondary)
+                    } else {
+                        Image(systemName: "calendar.badge.clock").foregroundStyle(.brand)
+                            .accessibilityLabel(Text("Weekly, all accounts"))
+                    }
+                    Text("\(Int(weekly.totalUtilization))%")
+                        .fontWeight(.semibold)
+                        .monospacedDigit()
+                        .foregroundStyle(.textPrimary)
+                }
+                .fixedSize()
+            }
+        }
+    }
+
+    private var accountsHeader: some View {
+        HStack(spacing: 6) {
+            Text("Accounts")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.textSecondary)
+                .textCase(.uppercase)
+            Text("\(appState.accounts.count)")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.tertiary)
+            Spacer()
+            if !appState.isLoggingIn {
+                Button {
+                    Task { await appState.loginNewAccount() }
+                } label: {
+                    Label("Login New Account", systemImage: "plus")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.brand)
+                }
+                .buttonStyle(.plain)
+                .disabled(appState.isSwitching)
+            }
+        }
+        .padding(.horizontal, AppStyle.screenHorizontalPadding + 4)
+        .padding(.top, 2)
+        .padding(.bottom, -6)
     }
 
     // MARK: - Today Cost Banner
@@ -141,7 +279,7 @@ struct UsageDashboardView: View {
                 Spacer()
                 let accountsBadge = String(format: String(localized: "%lld/%lld in this cycle", bundle: L10n.bundle),
                                            summary.sampledAccountCount, summary.accountCount)
-                Badge(text: accountsBadge, color: .green)
+                Badge(text: accountsBadge, color: .textSecondary)
             }
 
             if summary.hasData {
@@ -270,21 +408,24 @@ struct UsageDashboardView: View {
     // MARK: - Per-Account Card
 
     private func accountUsageCard(account: Account, usage: UsageAPIResponse?) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let errorState = usage == nil ? appState.accountUsageErrors[account.id] : nil
+        return VStack(alignment: .leading, spacing: 10) {
             accountHeader(account)
             if let usage = usage {
                 usageBars(usage)
                 extraUsageRow(usage.extraUsage)
-                sampleAgeLabel(account)
-            } else if let errorState = appState.accountUsageErrors[account.id] {
-                HStack {
+            } else if let errorState {
+                HStack(alignment: .center, spacing: 8) {
                     Image(systemName: errorState.isRateLimited ? "timer" : (errorState.isExpired ? "exclamationmark.triangle" : "xmark.circle"))
-                        .foregroundStyle(errorState.isExpired ? .usageWarning : .usageCritical)
-                    Text(errorState.message)
+                        .foregroundStyle(errorState.isRateLimited ? .textSecondary : (errorState.isExpired ? .usageWarning : .usageCritical))
+                    // Expired: the header's primary button is the fix, so the
+                    // row only names the state instead of pointing at a ↻.
+                    Text(errorState.isExpired ? String(localized: "Session expired", bundle: L10n.bundle) : errorState.message)
                         .font(.caption)
                         .foregroundStyle(.textSecondary)
                         .lineLimit(2)
-                    Spacer()
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
                 .padding(.top, 4)
             } else {
@@ -301,9 +442,128 @@ struct UsageDashboardView: View {
                 }
                 .padding(.top, 4)
             }
+            sampleAgeLabel(account)
         }
         .cardStyle(fill: account.isActive ? .cardFill : .cardFill, border: dropTargetId == account.id ? .brand : .cardBorder)
         .sectionPadding()
+    }
+
+    /// What used to be the Accounts tab, in the card header: the one action
+    /// this card most needs (switch, or re-authenticate when expired), then
+    /// everything less frequent behind one menu. Removal is last and needs
+    /// opening the menu first, rather than a bare trash can beside "Switch".
+    private func accountActions(_ account: Account, isExpired: Bool, isEditing: Bool) -> some View {
+        HStack(spacing: 6) {
+            if isEditing {
+                // The text field needs the width; the menu below carries every action.
+                EmptyView()
+            } else if isExpired {
+                Button {
+                    reauthenticate(account)
+                } label: {
+                    Label("Re-authenticate", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .tint(.usageWarning)
+                .fixedSize()
+                .disabled(isBusy)
+            } else if !account.isActive {
+                Button("Switch") {
+                    Task { await appState.switchTo(account) }
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .tint(.brand)
+                .disabled(isBusy)
+            }
+
+            Menu {
+                if !isEditing {
+                    Button {
+                        editingLabel = account.customLabel ?? ""
+                        editingAccountId = account.id
+                    } label: {
+                        Label("Edit label", systemImage: "pencil")
+                    }
+                }
+                // Whatever the header is not showing as its primary button.
+                if !account.isActive && (isExpired || isEditing) {
+                    Button("Switch") {
+                        Task { await appState.switchTo(account) }
+                    }
+                    .disabled(isBusy)
+                }
+                if !isExpired || isEditing {
+                    Button {
+                        reauthenticate(account)
+                    } label: {
+                        Label("Re-authenticate (fix stale token)", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    .disabled(isBusy)
+                }
+                Divider()
+                Button(role: .destructive) {
+                    Task { await appState.removeAccount(account) }
+                } label: {
+                    Label("Remove account", systemImage: "trash")
+                }
+                .disabled(isBusy)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.callout)
+                    .foregroundStyle(.textSecondary)
+                    .frame(width: 24, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel(Text("More actions"))
+        }
+    }
+
+    private func reauthenticate(_ account: Account) {
+        Task { await appState.reauthenticateAccount(account) }
+    }
+
+    private func commitLabelEdit(_ account: Account) {
+        appState.updateAccountLabel(account, label: editingLabel)
+        editingAccountId = nil
+    }
+
+    // MARK: - Add Account
+
+    @ViewBuilder
+    private var addAccountSection: some View {
+        if appState.isLoggingIn {
+            VStack(spacing: 6) {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Waiting for browser login...")
+                    .font(.caption)
+                    .foregroundStyle(.textSecondary)
+                Text("Complete the login in your browser, then return here.")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .cardStyle()
+        } else {
+            Button {
+                Task { await appState.loginNewAccount() }
+            } label: {
+                Label("Login New Account", systemImage: "person.badge.plus")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(Color.brand, in: RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .disabled(appState.isSwitching)
+        }
     }
 
     /// Accounts are polled round-robin (active + one other per cycle), so a
@@ -326,21 +586,73 @@ struct UsageDashboardView: View {
 
     @ViewBuilder
     private func accountHeader(_ account: Account) -> some View {
-        HStack(spacing: 8) {
-            Text(account.effectiveDisplayName(obfuscated: !showFullEmail))
-                .font(.subheadline.weight(.medium))
+        let isExpired = appState.accountUsage[account.id] == nil && appState.accountUsageErrors[account.id]?.isExpired == true
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 4) {
+                // Reorder by dragging this; the whole card still takes the drop.
+                Image(systemName: "line.3.horizontal")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .frame(width: 22, height: 24)
+                    .contentShape(Rectangle())
+                    .draggable(account.id.uuidString)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    if editingAccountId == account.id {
+                        HStack(spacing: 6) {
+                            TextField("Custom label", text: $editingLabel)
+                                .textFieldStyle(.roundedBorder)
+                                .font(.subheadline)
+                                .onSubmit { commitLabelEdit(account) }
+                            Button {
+                                commitLabelEdit(account)
+                            } label: {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(.brand)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Save label"))
+                            Button {
+                                editingAccountId = nil
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.textSecondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Cancel editing"))
+                        }
+                    } else {
+                        HStack(spacing: 6) {
+                            Text(account.effectiveDisplayName(obfuscated: !showFullEmail))
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
+                            if account.isActive {
+                                Badge(text: String(localized: "Active", bundle: L10n.bundle), color: .brand, style: .solid)
+                            }
+                        }
+                    }
+                }
+
+                Spacer(minLength: 4)
+
+                accountActions(account, isExpired: isExpired, isEditing: editingAccountId == account.id)
+            }
+
+            // Full card width, so the header's buttons never squeeze it.
+            Text(accountSubtitle(account))
+                .font(.caption)
+                .foregroundStyle(.textSecondary)
                 .lineLimit(1)
-
-            if account.isActive {
-                Badge(text: String(localized: "Active", bundle: L10n.bundle), color: .brand, style: .solid)
-            }
-
-            Spacer()
-
-            if let sub = account.displaySubscriptionType {
-                Badge(text: sub, color: .textSecondary, style: .outline)
-            }
+                .truncationMode(.middle)
+                .padding(.leading, 26)
         }
+    }
+
+    /// "jac*@*.com · Claude Code · Max"
+    private func accountSubtitle(_ account: Account) -> String {
+        [account.displayEmail(obfuscated: !showFullEmail), account.provider.rawValue, account.displaySubscriptionType]
+            .compactMap { $0 }
+            .joined(separator: " · ")
     }
 
     @ViewBuilder
