@@ -86,6 +86,56 @@ final class UsageFetchRotationTests: XCTestCase {
         XCTAssertEqual(plan.targets[0].id, all[0].id)
     }
 
+    /// Re-authenticating fixes an account's "session expired" card, but the
+    /// refresh that follows used to sample only the active account plus
+    /// whichever one the cursor was on — so the repaired card kept its error
+    /// until its turn came round (hours with ten accounts) or the app was
+    /// relaunched. The requested account joins the very next cycle.
+    func testARequestedAccountJoinsTheNextCycle() {
+        let all = accounts(6)
+        var rotation = UsageFetchRotation()
+        _ = rotation.next(eligible: all)
+
+        rotation.request(all[4].id)
+        let plan = rotation.next(eligible: all)
+        XCTAssertEqual(plan.targets.map(\.id), [all[0].id, all[1].id, all[4].id],
+                       "active, the usual rotation slot, then the requested account")
+    }
+
+    /// One cycle only: after that it is an ordinary member of the rotation.
+    func testARequestIsServedOnce() {
+        let all = accounts(6)
+        var rotation = UsageFetchRotation()
+        _ = rotation.next(eligible: all)
+        rotation.request(all[4].id)
+        _ = rotation.next(eligible: all)
+        XCTAssertEqual(rotation.next(eligible: all).targets.count, 2)
+    }
+
+    /// Already in the cycle (active, or the rotation's pick): not asked twice.
+    func testARequestedAccountAlreadyInTheCycleIsNotAskedTwice() {
+        let all = accounts(6)
+        var rotation = UsageFetchRotation()
+        _ = rotation.next(eligible: all)
+
+        rotation.request(all[0].id)
+        rotation.request(all[1].id)
+        XCTAssertEqual(rotation.next(eligible: all).targets.map(\.id), [all[0].id, all[1].id])
+    }
+
+    /// A parked account is not eligible; the request waits for it rather than
+    /// leaking around the rate-limit park.
+    func testARequestForAnIneligibleAccountWaitsUntilItIsEligible() {
+        let all = accounts(6)
+        var rotation = UsageFetchRotation()
+        _ = rotation.next(eligible: all)
+
+        rotation.request(all[4].id)
+        let parked = all.filter { $0.id != all[4].id }
+        XCTAssertFalse(rotation.next(eligible: parked).targets.contains { $0.id == all[4].id })
+        XCTAssertTrue(rotation.next(eligible: all).targets.contains { $0.id == all[4].id })
+    }
+
     /// A second rotation is a second launch: the sweep belongs to the
     /// instance, not to the account list.
     func testEachRotationSweepsOnceOnItsOwn() {

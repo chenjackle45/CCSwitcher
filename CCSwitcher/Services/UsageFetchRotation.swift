@@ -16,8 +16,17 @@ struct UsageFetchRotation {
     /// Cleared by the first cycle, whether or not that cycle succeeded: a
     /// sweep that failed must not repeat itself every five minutes.
     private var sweepPending = true
+    /// Accounts to add to the next cycle they are eligible for, on top of the
+    /// usual pick — set when re-authentication repairs an account, so its card
+    /// does not keep the old error until the cursor happens to reach it.
+    private var requested: Set<UUID> = []
 
     init() {}
+
+    /// Sample this account in the next cycle it is eligible for.
+    mutating func request(_ accountId: UUID) {
+        requested.insert(accountId)
+    }
 
     /// The accounts to sample this cycle, in request order.
     ///
@@ -33,13 +42,19 @@ struct UsageFetchRotation {
         if sweepPending {
             sweepPending = false
             targets.append(contentsOf: others)
+            requested.subtract(eligible.map(\.id))
             // The cursor is left alone: this cycle sampled everyone, so there
             // is no "next one" to advance past.
             return (targets, true)
         }
-        guard !others.isEmpty else { return (targets, false) }
-        targets.append(others[cursor % others.count])
-        cursor += 1
+        if !others.isEmpty {
+            targets.append(others[cursor % others.count])
+            cursor += 1
+        }
+        for account in others where requested.contains(account.id) && !targets.contains(where: { $0.id == account.id }) {
+            targets.append(account)
+        }
+        requested.subtract(eligible.map(\.id))
         return (targets, false)
     }
 }

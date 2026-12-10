@@ -1032,6 +1032,10 @@ final class AppState: ObservableObject {
         isLoggingIn = false
 
         guard case .completed(let captured, _) = result else { return }
+        // The repaired account usually isn't active any more (we switched
+        // back), so the rotation would not reach it for many cycles and its
+        // card would keep saying "session expired" until a relaunch.
+        if captured { usageFetchRotation.request(account.id) }
         // `refresh()` clears errorMessage; what the switch-back has to say
         // outlives it.
         let carriedError = errorMessage
