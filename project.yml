@@ -85,6 +85,9 @@ targets:
       - path: Shared/UsagePalette.swift
       - path: CCSwitcher/Services/UsageFetchRotation.swift
       - path: CCSwitcher/Models/AccountOrder.swift
+      - path: CCSwitcher/Models/SwitchResult.swift
+      - path: CCSwitcher/Services/RemoteProtocol.swift
+      - path: CCSwitcher/Services/RemoteControlServer.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nowaylm.ccswitcherplus.tests

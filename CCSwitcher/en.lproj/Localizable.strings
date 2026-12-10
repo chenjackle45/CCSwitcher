@@ -181,3 +181,29 @@
 "Session expired" = "Session expired";
 "Save label" = "Save label";
 "Cancel editing" = "Cancel editing";
+
+/* Remote control */
+"Remote" = "Remote";
+"Remote control" = "Remote control";
+"Allow remote control over SSH" = "Allow remote control over SSH";
+"Another Mac that can SSH in as you sees usage here and can switch the active account. Credentials never leave this Mac." = "Another Mac that can SSH in as you sees usage here and can switch the active account. Credentials never leave this Mac.";
+"Control another Mac (SSH host alias)" = "Control another Mac (SSH host alias)";
+"Use a Host name from ~/.ssh/config: letters, digits, dots, dashes and underscores." = "Use a Host name from ~/.ssh/config: letters, digits, dots, dashes and underscores.";
+"Connecting…" = "Connecting…";
+"Could not reach %@ over SSH." = "Could not reach %@ over SSH.";
+"Check that “ssh %@” works in Terminal without asking for a password." = "Check that “ssh %@” works in Terminal without asking for a password.";
+"%@ is not accepting remote control." = "%@ is not accepting remote control.";
+"On that Mac, update CCSwitcher+ and turn on “Allow remote control over SSH” in Settings." = "On that Mac, update CCSwitcher+ and turn on “Allow remote control over SSH” in Settings.";
+"CCSwitcher+ on %@ is a different version." = "CCSwitcher+ on %@ is a different version.";
+"Update CCSwitcher+ on both Macs." = "Update CCSwitcher+ on both Macs.";
+"Could not read %@." = "Could not read %@.";
+"Rate limited; retrying shortly" = "Rate limited; retrying shortly";
+"Usage unavailable" = "Usage unavailable";
+"Switched %@ to %@." = "Switched %1$@ to %2$@.";
+"Switched, but Claude Code on %@ signs in another way, so it will not use this account." = "Switched, but Claude Code on %@ signs in another way, so it will not use this account.";
+"%@ is already active on %@." = "%1$@ is already active on %2$@.";
+"%@ is busy with another switch or a login. Try again shortly." = "%@ is busy with another switch or a login. Try again shortly.";
+"That account no longer exists on %@." = "That account no longer exists on %@.";
+"%@ could not switch. Open CCSwitcher+ there to see why." = "%@ could not switch. Open CCSwitcher+ there to see why.";
+"No answer from %@, so the switch may or may not have happened. Showing its current state." = "No answer from %@, so the switch may or may not have happened. Showing its current state.";
+"Save" = "Save";

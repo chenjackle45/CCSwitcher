@@ -181,3 +181,29 @@
 "Session expired" = "工作階段已過期";
 "Save label" = "儲存標籤";
 "Cancel editing" = "取消編輯";
+
+/* Remote control */
+"Remote" = "遠端";
+"Remote control" = "遠端控制";
+"Allow remote control over SSH" = "允許透過 SSH 遠端控制";
+"Another Mac that can SSH in as you sees usage here and can switch the active account. Credentials never leave this Mac." = "能以你的身分 SSH 登入的另一台 Mac，可以看到這裡的用量並切換使用中的帳號。憑證不會離開這台 Mac。";
+"Control another Mac (SSH host alias)" = "控制另一台 Mac（SSH 主機別名）";
+"Use a Host name from ~/.ssh/config: letters, digits, dots, dashes and underscores." = "請填 ~/.ssh/config 裡的 Host 名稱：只能用英文字母、數字、點、連字號和底線。";
+"Connecting…" = "連線中…";
+"Could not reach %@ over SSH." = "無法透過 SSH 連到 %@。";
+"Check that “ssh %@” works in Terminal without asking for a password." = "請確認在終端機執行「ssh %@」不需要輸入密碼就能登入。";
+"%@ is not accepting remote control." = "%@ 沒有開放遠端控制。";
+"On that Mac, update CCSwitcher+ and turn on “Allow remote control over SSH” in Settings." = "請在那台 Mac 上更新 CCSwitcher+，並在設定中開啟「允許透過 SSH 遠端控制」。";
+"CCSwitcher+ on %@ is a different version." = "%@ 上的 CCSwitcher+ 版本不相容。";
+"Update CCSwitcher+ on both Macs." = "請把兩台 Mac 的 CCSwitcher+ 都更新到最新版。";
+"Could not read %@." = "無法讀取 %@ 的狀態。";
+"Rate limited; retrying shortly" = "被限流，稍後重試";
+"Usage unavailable" = "無法取得用量";
+"Switched %@ to %@." = "已將 %1$@ 切換到 %2$@。";
+"Switched, but Claude Code on %@ signs in another way, so it will not use this account." = "已切換，但 %@ 上的 Claude Code 使用其他方式登入，所以不會用這個帳號。";
+"%@ is already active on %@." = "%1$@ 已經是 %2$@ 上使用中的帳號。";
+"%@ is busy with another switch or a login. Try again shortly." = "%@ 正在切換或登入，請稍後再試。";
+"That account no longer exists on %@." = "%@ 上已經沒有這個帳號。";
+"%@ could not switch. Open CCSwitcher+ there to see why." = "%@ 切換失敗，請到那台 Mac 開啟 CCSwitcher+ 查看原因。";
+"No answer from %@, so the switch may or may not have happened. Showing its current state." = "%@ 沒有回應，無法確定是否已切換。以下是它目前的狀態。";
+"Save" = "儲存";

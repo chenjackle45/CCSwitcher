@@ -76,7 +76,7 @@ struct UsageLimitModel: Codable {
 // MARK: - Display windows
 
 /// A single row of an account card, already resolved to a title and a bar.
-struct UsageDisplayWindow: Identifiable {
+struct UsageDisplayWindow: Identifiable, Codable, Sendable {
     let id: String
     /// Untranslated scope suffix ("Fable"); nil for Session / account-wide Weekly.
     let scopeName: String?

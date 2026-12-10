@@ -181,3 +181,29 @@
 "Session expired" = "セッションの期限切れ";
 "Save label" = "ラベルを保存";
 "Cancel editing" = "編集をキャンセル";
+
+/* Remote control */
+"Remote" = "リモート";
+"Remote control" = "リモート操作";
+"Allow remote control over SSH" = "SSH 経由のリモート操作を許可";
+"Another Mac that can SSH in as you sees usage here and can switch the active account. Credentials never leave this Mac." = "あなたとして SSH ログインできる別の Mac から、この Mac の使用量を確認し、使用中のアカウントを切り替えられます。認証情報はこの Mac から出ません。";
+"Control another Mac (SSH host alias)" = "別の Mac を操作（SSH ホスト名）";
+"Use a Host name from ~/.ssh/config: letters, digits, dots, dashes and underscores." = "~/.ssh/config の Host 名を入力してください（英数字、ドット、ハイフン、アンダースコアのみ）。";
+"Connecting…" = "接続中…";
+"Could not reach %@ over SSH." = "SSH で %@ に接続できません。";
+"Check that “ssh %@” works in Terminal without asking for a password." = "ターミナルで「ssh %@」がパスワードなしで接続できるか確認してください。";
+"%@ is not accepting remote control." = "%@ はリモート操作を受け付けていません。";
+"On that Mac, update CCSwitcher+ and turn on “Allow remote control over SSH” in Settings." = "その Mac で CCSwitcher+ を更新し、設定の「SSH 経由のリモート操作を許可」をオンにしてください。";
+"CCSwitcher+ on %@ is a different version." = "%@ の CCSwitcher+ はバージョンが異なります。";
+"Update CCSwitcher+ on both Macs." = "両方の Mac で CCSwitcher+ を更新してください。";
+"Could not read %@." = "%@ の状態を読み取れません。";
+"Rate limited; retrying shortly" = "レート制限中。まもなく再試行します";
+"Usage unavailable" = "使用量を取得できません";
+"Switched %@ to %@." = "%1$@ を %2$@ に切り替えました。";
+"Switched, but Claude Code on %@ signs in another way, so it will not use this account." = "切り替えましたが、%@ の Claude Code は別の方法でログインしているため、このアカウントは使われません。";
+"%@ is already active on %@." = "%1$@ はすでに %2$@ で使用中です。";
+"%@ is busy with another switch or a login. Try again shortly." = "%@ は別の切り替えまたはログインの処理中です。しばらくしてから再試行してください。";
+"That account no longer exists on %@." = "そのアカウントは %@ にもう存在しません。";
+"%@ could not switch. Open CCSwitcher+ there to see why." = "%@ で切り替えられませんでした。その Mac で CCSwitcher+ を開いて理由を確認してください。";
+"No answer from %@, so the switch may or may not have happened. Showing its current state." = "%@ から応答がないため、切り替えたかどうか不明です。現在の状態を表示します。";
+"Save" = "保存";

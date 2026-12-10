@@ -42,6 +42,7 @@ struct CCSwitcherApp: App {
                         locale: currentLocale
                     )
                     // Kick off background usage tracking immediately upon app start
+                    appState.applyRemoteControlSetting()
                     Task {
                         await appState.refresh()
                         appState.startAutoRefresh(interval: refreshInterval)

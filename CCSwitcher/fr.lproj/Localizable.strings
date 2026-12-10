@@ -181,3 +181,29 @@
 "Session expired" = "Session expirée";
 "Save label" = "Enregistrer le libellé";
 "Cancel editing" = "Annuler la modification";
+
+/* Remote control */
+"Remote" = "Distant";
+"Remote control" = "Contrôle à distance";
+"Allow remote control over SSH" = "Autoriser le contrôle à distance via SSH";
+"Another Mac that can SSH in as you sees usage here and can switch the active account. Credentials never leave this Mac." = "Un autre Mac pouvant se connecter en SSH sous votre compte voit l’utilisation ici et peut changer le compte actif. Les identifiants ne quittent jamais ce Mac.";
+"Control another Mac (SSH host alias)" = "Contrôler un autre Mac (alias d’hôte SSH)";
+"Use a Host name from ~/.ssh/config: letters, digits, dots, dashes and underscores." = "Utilisez un nom Host de ~/.ssh/config : lettres, chiffres, points, tirets et traits de soulignement.";
+"Connecting…" = "Connexion…";
+"Could not reach %@ over SSH." = "Impossible de joindre %@ via SSH.";
+"Check that “ssh %@” works in Terminal without asking for a password." = "Vérifiez que « ssh %@ » fonctionne dans le Terminal sans demander de mot de passe.";
+"%@ is not accepting remote control." = "%@ n’accepte pas le contrôle à distance.";
+"On that Mac, update CCSwitcher+ and turn on “Allow remote control over SSH” in Settings." = "Sur ce Mac, mettez à jour CCSwitcher+ et activez « Autoriser le contrôle à distance via SSH » dans les réglages.";
+"CCSwitcher+ on %@ is a different version." = "CCSwitcher+ sur %@ est d’une autre version.";
+"Update CCSwitcher+ on both Macs." = "Mettez à jour CCSwitcher+ sur les deux Mac.";
+"Could not read %@." = "Impossible de lire %@.";
+"Rate limited; retrying shortly" = "Limite de débit atteinte, nouvel essai sous peu";
+"Usage unavailable" = "Utilisation indisponible";
+"Switched %@ to %@." = "%1$@ est passé à %2$@.";
+"Switched, but Claude Code on %@ signs in another way, so it will not use this account." = "Changé, mais Claude Code sur %@ se connecte autrement et n’utilisera donc pas ce compte.";
+"%@ is already active on %@." = "%1$@ est déjà actif sur %2$@.";
+"%@ is busy with another switch or a login. Try again shortly." = "%@ est occupé par un autre changement ou une connexion. Réessayez sous peu.";
+"That account no longer exists on %@." = "Ce compte n’existe plus sur %@.";
+"%@ could not switch. Open CCSwitcher+ there to see why." = "%@ n’a pas pu changer de compte. Ouvrez CCSwitcher+ sur ce Mac pour en voir la raison.";
+"No answer from %@, so the switch may or may not have happened. Showing its current state." = "Aucune réponse de %@ : le changement a peut-être eu lieu ou non. Voici son état actuel.";
+"Save" = "Enregistrer";

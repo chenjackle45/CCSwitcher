@@ -116,6 +116,8 @@ final class AppState: ObservableObject {
 
     private let accountsKey = "com.ccswitcher.accounts"
     private var refreshTimer: Timer?
+    /// Serves remote-control requests while the setting is on. See AppState+Remote.
+    var remoteControlServer: RemoteControlServer?
 
     // MARK: - Usage polling state
 
@@ -625,25 +627,22 @@ final class AppState: ObservableObject {
         }
     }
 
-    func switchTo(_ account: Account) async {
-        // No active account is a legitimate state to switch FROM: it is what is
-        // left after removing the account in use when the hand-over could not
-        // complete, and the message shown there tells the user to switch
-        // manually. Returning here would make that instruction a lie.
-        guard activeAccount?.id != account.id else {
-            log.info("[switchTo] No switch needed (already the active account)")
-            return
-        }
-
-        log.info("[switchTo] ===== Switching from \(self.activeAccount?.email ?? "no active account") to \(account.email) =====")
-
+    @discardableResult
+    func switchTo(_ account: Account) async -> SwitchResult {
         // A switch already in flight or a running login means the user clicked
         // twice or clicked during a login: stand down rather than queue, so the
         // second click cannot fire a switch the user has since stopped wanting.
-        guard !isSwitching, !isLoggingIn else {
-            log.warning("[switchTo] Skipped: another switch or a login is in progress")
-            return
+        // No active account is a legitimate state to switch FROM: it is what is
+        // left after removing the account in use when the hand-over could not
+        // complete, and the message shown there tells the user to switch
+        // manually. Refusing it would make that instruction a lie.
+        if let refusal = SwitchAdmission.check(isSwitching: isSwitching, isLoggingIn: isLoggingIn,
+                                               isAlreadyActive: activeAccount?.id == account.id) {
+            log.info("[switchTo] Not switching: \(refusal.rawValue)")
+            return refusal
         }
+
+        log.info("[switchTo] ===== Switching from \(self.activeAccount?.email ?? "no active account") to \(account.email) =====")
 
         isSwitching = true
         defer { isSwitching = false }
@@ -651,7 +650,12 @@ final class AppState: ObservableObject {
             await performSwitch(to: account)
         }
 
-        guard let outcome else { return }
+        guard let outcome else {
+            // Waiting for the gate can end with the target already active (a
+            // switch that got there first) or the target gone.
+            if activeAccount?.id == account.id { return .alreadyActive }
+            return accounts.contains(where: { $0.id == account.id }) ? .failed : .unknownAccount
+        }
 
         await refresh()
         // `refresh()` clears errorMessage, so surface the warning afterwards.
@@ -659,6 +663,7 @@ final class AppState: ObservableObject {
             errorMessage = String(localized: "Switched to \(account.email), but the Claude CLI is authenticating via \(shadowedBy) instead of the stored login, so it will not use this account.", bundle: L10n.bundle)
         }
         log.info("[switchTo] ===== Switch completed =====")
+        return outcome.shadowedBy == nil ? .switched : .switchedButShadowed
     }
 
     /// The switch itself. **The caller must hold `credentialGate`**; it also owns

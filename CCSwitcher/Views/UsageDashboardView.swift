@@ -23,9 +23,7 @@ private struct StatWithTooltip<Content: View>: View {
 /// Shows real usage limits from Claude API, one card per account.
 struct UsageDashboardView: View {
     @EnvironmentObject private var appState: AppState
-    @EnvironmentObject private var menuBarConfig: MenuBarConfig
     @AppStorage("showFullEmail") private var showFullEmail = false
-    @AppStorage(UsageDisplaySetting.showsRemainingKey) private var showsRemainingUsage = false
     /// The card a dragged account would land on; its outline turns brand-coloured.
     @State private var dropTargetId: UUID?
     @State private var editingAccountId: UUID?
@@ -412,7 +410,7 @@ struct UsageDashboardView: View {
         return VStack(alignment: .leading, spacing: 10) {
             accountHeader(account)
             if let usage = usage {
-                usageBars(usage)
+                UsageBarsView(rows: usage.displayWindows)
                 extraUsageRow(usage.extraUsage)
             } else if let errorState {
                 HStack(alignment: .center, spacing: 8) {
@@ -656,28 +654,6 @@ struct UsageDashboardView: View {
     }
 
     @ViewBuilder
-    private func usageBars(_ usage: UsageAPIResponse) -> some View {
-        ForEach(usage.displayWindows) { row in
-            usageRow(
-                title: title(for: row),
-                resetText: row.window.resetTimeString,
-                utilization: row.utilization,
-                kind: row.isSession ? .session : .weekly
-            )
-        }
-    }
-
-    /// "Session", "Weekly", or "Weekly · Fable" — the scope name comes from the
-    /// API and is a product name, so it is appended rather than translated.
-    private func title(for row: UsageDisplayWindow) -> String {
-        let base = row.isSession
-            ? String(localized: "Session", bundle: L10n.bundle)
-            : String(localized: "Weekly", bundle: L10n.bundle)
-        guard let scopeName = row.scopeName else { return base }
-        return "\(base) · \(scopeName)"
-    }
-
-    @ViewBuilder
     private func extraUsageRow(_ extra: ExtraUsage?) -> some View {
         if let extra {
             let enabled = extra.isEnabled == true
@@ -698,49 +674,4 @@ struct UsageDashboardView: View {
         }
     }
 
-    // MARK: - Usage Row
-
-    private func usageRow(title: String, resetText: String?, utilization: Double?, kind: LimitBarKind) -> some View {
-        // Colour still comes from the raw utilization, so "nearly out" reads
-        // red in both display modes; only the filled length follows the setting.
-        let fillColor = menuBarConfig.limitBarColor(for: kind, utilization: utilization ?? 0, context: .dashboard)
-        let fill = UsagePalette.barFill(utilization, showsRemaining: showsRemainingUsage)
-
-        return VStack(spacing: 5) {
-            HStack {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.textSecondary)
-                Spacer()
-                if let resetText {
-                    Text("Resets in \(resetText)")
-                        .font(.caption)
-                        .foregroundStyle(.textSecondary)
-                }
-            }
-
-            HStack(spacing: 8) {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(.progressTrack)
-                            .frame(height: 7)
-
-                        if let fill {
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(fillColor)
-                                .frame(width: geo.size.width * fill, height: 7)
-                        }
-                    }
-                }
-                .frame(height: 7)
-
-                Text(utilization.map { UsagePalette.percentText($0, showsRemaining: showsRemainingUsage) } ?? "—")
-                    .font(.caption.weight(.medium).monospacedDigit())
-                    .foregroundStyle(fillColor)
-                    .fixedSize()
-                    .frame(minWidth: 34, alignment: .trailing)
-            }
-        }
-    }
 }

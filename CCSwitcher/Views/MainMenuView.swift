@@ -77,12 +77,13 @@ struct MainMenuView: View {
     @State private var chromeHeight: CGFloat = 180
 
     enum Tab: String, CaseIterable {
-        case usage, costs
+        case usage, costs, remote
 
         var localizedTitle: LocalizedStringKey {
             switch self {
             case .usage: "Usage"
             case .costs: "Costs"
+            case .remote: "Remote"
             }
         }
 
@@ -90,8 +91,16 @@ struct MainMenuView: View {
             switch self {
             case .usage: "chart.bar.fill"
             case .costs: "dollarsign.circle.fill"
+            case .remote: "desktopcomputer"
             }
         }
+    }
+
+    @AppStorage(RemoteClient.hostAliasKey) private var remoteHostAlias = ""
+
+    /// The remote tab exists only once there is a host to show.
+    private var visibleTabs: [Tab] {
+        remoteHostAlias.isEmpty ? [.usage, .costs] : Tab.allCases
     }
 
     var body: some View {
@@ -116,6 +125,8 @@ struct MainMenuView: View {
                     UsageDashboardView()
                 case .costs:
                     CostDetailView()
+                case .remote:
+                    RemoteDashboardView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -144,6 +155,9 @@ struct MainMenuView: View {
             }
         )
         .background(.ultraThinMaterial)
+        .onChange(of: remoteHostAlias) { _, alias in
+            if alias.isEmpty && selectedTab == .remote { selectedTab = .usage }
+        }
         .onAppear {
             popoverLog.info("[appear] tab=\(self.selectedTab.rawValue) chrome=\(self.chromeHeight) usage=\(self.usageContentHeight) popover=\(self.popoverHeight)")
         }
@@ -284,9 +298,9 @@ struct MainMenuView: View {
 
             // Sliding indicator
             GeometryReader { geo in
-                let count = CGFloat(Tab.allCases.count)
+                let count = CGFloat(visibleTabs.count)
                 let tabWidth = geo.size.width / count
-                let index = CGFloat(Tab.allCases.firstIndex(of: selectedTab) ?? 0)
+                let index = CGFloat(visibleTabs.firstIndex(of: selectedTab) ?? 0)
                 Capsule()
                     .fill(Color.brand)
                     .padding(2)
@@ -297,7 +311,7 @@ struct MainMenuView: View {
 
             // Tab labels on top
             HStack(spacing: 0) {
-                ForEach(Tab.allCases, id: \.self) { tab in
+                ForEach(visibleTabs, id: \.self) { tab in
                     VStack(spacing: 2) {
                         Image(systemName: tab.iconName)
                             .font(.system(size: 12))

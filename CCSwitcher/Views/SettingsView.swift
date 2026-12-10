@@ -14,6 +14,9 @@ struct SettingsView: View {
     @AppStorage("autoSwitchThreshold") private var autoSwitchThreshold = 90.0
     @AppStorage(UsageDisplaySetting.showsRemainingKey) private var showsRemainingUsage = false
     @State private var launchAtLogin = false
+    @AppStorage(AppState.remoteControlEnabledKey) private var remoteControlEnabled = false
+    @AppStorage(RemoteClient.hostAliasKey) private var remoteHostAlias = ""
+    @State private var remoteHostDraft = ""
 
     var body: some View {
         TabView {
@@ -40,7 +43,19 @@ struct SettingsView: View {
         .frame(width: 520, height: 440)
         .onAppear {
             launchAtLogin = SMAppService.mainApp.status == .enabled
+            // Once per window, so a draft survives switching settings tabs.
+            remoteHostDraft = remoteHostAlias
         }
+    }
+
+    private var canCommitRemoteHost: Bool {
+        let alias = remoteHostDraft.trimmingCharacters(in: .whitespaces)
+        return alias != remoteHostAlias && (alias.isEmpty || RemoteHost.isValidAlias(alias))
+    }
+
+    private func commitRemoteHost() {
+        guard canCommitRemoteHost else { return }
+        remoteHostAlias = remoteHostDraft.trimmingCharacters(in: .whitespaces)
     }
 
     // MARK: - General Tab
@@ -90,6 +105,31 @@ struct SettingsView: View {
 
             Section("Account display") {
                 Toggle("Show full email address", isOn: $showFullEmail)
+            }
+
+            Section("Remote control") {
+                Toggle("Allow remote control over SSH", isOn: $remoteControlEnabled)
+                    .onChange(of: remoteControlEnabled) { _, _ in
+                        appState.applyRemoteControlSetting()
+                    }
+                Text("Another Mac that can SSH in as you sees usage here and can switch the active account. Credentials never leave this Mac.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                // Committed only on Return or Save, never per keystroke or on
+                // leaving the tab: every committed value is a host the remote
+                // tab connects to.
+                HStack {
+                    TextField("Control another Mac (SSH host alias)", text: $remoteHostDraft, prompt: Text(verbatim: "my-mac"))
+                        .onSubmit(commitRemoteHost)
+                    Button("Save", action: commitRemoteHost)
+                        .disabled(!canCommitRemoteHost)
+                }
+                if !remoteHostDraft.trimmingCharacters(in: .whitespaces).isEmpty
+                    && !RemoteHost.isValidAlias(remoteHostDraft.trimmingCharacters(in: .whitespaces)) {
+                    Text("Use a Host name from ~/.ssh/config: letters, digits, dots, dashes and underscores.")
+                        .font(.caption)
+                        .foregroundStyle(.usageWarning)
+                }
             }
 
             Section("Appearance") {
