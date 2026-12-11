@@ -11,6 +11,12 @@ enum RemoteProtocol {
     static let socketPathFromHome = ".ccswitcher/remote/ctl.sock"
     /// Sent when remote control was turned off after the request came in.
     static let disabledError = "disabled"
+    /// Sent for `usage` before this Mac has a complete day's figures (just
+    /// launched, or its last scan straddled midnight): an empty summary here
+    /// would read as a real $0.
+    static let notReadyError = "notReady"
+    /// How many calendar days of cost history a `usage` reply carries.
+    static let usageHistoryDays = 30
 
     static let encoder: JSONEncoder = {
         let e = JSONEncoder()
@@ -26,7 +32,7 @@ enum RemoteProtocol {
 }
 
 struct RemoteRequest: Codable, Equatable, Sendable {
-    enum Op: String, Codable, Sendable { case status, `switch` }
+    enum Op: String, Codable, Sendable { case status, `switch`, usage }
 
     let v: Int
     let op: Op
@@ -34,6 +40,7 @@ struct RemoteRequest: Codable, Equatable, Sendable {
 
     static func status() -> RemoteRequest { RemoteRequest(v: RemoteProtocol.version, op: .status, accountId: nil) }
     static func switchTo(_ id: UUID) -> RemoteRequest { RemoteRequest(v: RemoteProtocol.version, op: .switch, accountId: id) }
+    static func usage() -> RemoteRequest { RemoteRequest(v: RemoteProtocol.version, op: .usage, accountId: nil) }
 
     enum ParseError: String, Error { case tooLarge, malformed, unsupportedVersion, missingAccount }
 
@@ -65,6 +72,9 @@ struct RemoteAccountSnapshot: Codable, Sendable {
     let bars: [UsageDisplayWindow]?
     let sampledAt: Date?
     let error: UsageError?
+    /// Whether a full account still runs on extra usage. Optional so a host on
+    /// an older build, which omits it, still decodes (read as "not known").
+    var extraUsageOn: Bool? = nil
 }
 
 struct RemoteStatus: Codable, Sendable {
@@ -73,11 +83,44 @@ struct RemoteStatus: Codable, Sendable {
     let accounts: [RemoteAccountSnapshot]
 }
 
+/// One day of this Mac's own Claude Code spend, as its Cost tab shows it.
+struct RemoteDailyCost: Codable, Sendable, Equatable {
+    let date: String // "yyyy-MM-dd" in the sender's time zone
+    let totalCost: Double
+    let modelBreakdown: [String: Double]
+    let sessionCount: Int
+    let totalTokens: Int
+}
+
+/// Today's activity counters on the sending Mac.
+struct RemoteActivity: Codable, Sendable, Equatable {
+    let conversationTurns: Int
+    let activeCodingMinutes: Int
+    let linesWritten: Int
+    let modelUsage: [String: Int]
+}
+
+/// The answer to `usage`: spend and activity this Mac computed from its own
+/// session logs. Aggregates only — no conversation, file or account content.
+struct RemoteUsageSummary: Codable, Sendable, Equatable {
+    /// The time zone the day keys were computed in, recorded with the scan.
+    let timeZoneId: String
+    /// The one day every figure here was computed for. Activity has no date of
+    /// its own, so it only counts toward a matching local day.
+    let statsDay: String
+    let activity: RemoteActivity
+    /// Days with spend in the last `usageHistoryDays` calendar days up to
+    /// `statsDay`; a day missing here had no recorded spend on that Mac.
+    let daily: [RemoteDailyCost]
+}
+
 struct RemoteResponse: Codable, Sendable {
     let v: Int
     let status: RemoteStatus?
     let switchResult: SwitchResult?
     let error: String?
+    /// Only in replies to `usage`; older builds neither send nor expect it.
+    var usage: RemoteUsageSummary? = nil
 
     static func failure(_ code: String) -> RemoteResponse {
         RemoteResponse(v: RemoteProtocol.version, status: nil, switchResult: nil, error: code)
@@ -122,6 +165,19 @@ enum RemoteStatusOutcome {
     case failed
 }
 
+enum RemoteUsageOutcome: Equatable {
+    case summary(RemoteUsageSummary)
+    /// That Mac has not finished its first scan of the day yet.
+    case notReady
+    /// A complete v1 reply saying it could not read the request: an older
+    /// build that has no `usage` op.
+    case unsupported
+    case unreachable
+    case endpointUnavailable
+    case incompatibleVersion
+    case failed
+}
+
 enum RemoteSwitchOutcome: Equatable {
     case result(SwitchResult)
     /// The request may have arrived and run; only a fresh status can tell.
@@ -142,6 +198,27 @@ enum RemoteReply {
             if reply.error == RemoteProtocol.disabledError { return .endpointUnavailable }
             if let status = reply.status { return .status(status) }
             return .failed
+        }
+        switch exitCode {
+        case 255: return .unreachable
+        case 1 where stdout.isEmpty: return .endpointUnavailable
+        default: return .failed
+        }
+    }
+
+    /// A `malformed` answer to a well-formed `usage` request can only mean the
+    /// far side does not know the op; everything else keeps its own reason.
+    static func interpretUsage(exitCode: Int32, stdout: Data) -> RemoteUsageOutcome {
+        if let reply = response(from: stdout) {
+            guard reply.v == RemoteProtocol.version else { return .incompatibleVersion }
+            if let usage = reply.usage { return .summary(usage) }
+            switch reply.error {
+            case RemoteRequest.ParseError.unsupportedVersion.rawValue: return .incompatibleVersion
+            case RemoteRequest.ParseError.malformed.rawValue: return .unsupported
+            case RemoteProtocol.disabledError: return .endpointUnavailable
+            case RemoteProtocol.notReadyError: return .notReady
+            default: return .failed
+            }
         }
         switch exitCode {
         case 255: return .unreachable

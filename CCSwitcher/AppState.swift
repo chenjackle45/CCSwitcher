@@ -23,6 +23,9 @@ final class AppState: ObservableObject {
     @Published var activeSessions: [SessionInfo] = []
     @Published var isLoading = false
     @Published var isLoggingIn = false
+    /// Whose sign-in the browser is waiting for: set and cleared together with
+    /// `isLoggingIn`; nil while it is a new account.
+    @Published private(set) var loggingInAccountId: UUID?
     @Published var errorMessage: String?
     @Published var claudeAvailable = false
     @Published var lastUsageRefresh: Date?
@@ -118,6 +121,21 @@ final class AppState: ObservableObject {
     private var refreshTimer: Timer?
     /// Serves remote-control requests while the setting is on. See AppState+Remote.
     var remoteControlServer: RemoteControlServer?
+    /// The day `costSummary` and `activityStats` were both computed for; nil
+    /// before the first scan, or when the last scan straddled midnight.
+    /// A remote `usage` request is only answered against a set day.
+    var statsDay: String?
+    /// The time zone `statsDay` and the day keys were computed in.
+    var statsTimeZoneId = TimeZone.current.identifier
+    /// The last `usage` reply from the remote Mac, for display only: never
+    /// written to disk, never merged into this Mac's own figures.
+    @Published var remoteUsage: RemoteUsageFetch?
+    /// When `usage` was last asked of which host; set before the request goes
+    /// out, so a failing host is still asked at most once per interval.
+    var remoteUsageAttempt: (alias: String, at: Date)?
+    /// Bumped on every request: only the newest may write its reply, so a
+    /// slow answer from a host the user has since replaced is dropped.
+    var remoteUsageGeneration = 0
 
     // MARK: - Usage polling state
 
@@ -258,11 +276,20 @@ final class AppState: ObservableObject {
         // JSONL parsing: walk filesystem once via the shared cache, then
         // pull aggregated outputs. The actor's executor is off the main
         // thread, so awaiting these does not block the UI.
+        let zoneBefore = TimeZone.current.identifier
+        let dayBefore = CombinedCost.dayString(Date())
         await SessionParseCacheV2.shared.refreshFromFilesystem()
         let cost = await costParser.getCostSummary()
         let activity = await activityParser.getTodayStats()
         costSummary = cost
         activityStats = activity
+        // Each parse reads the clock itself; only a scan that began and ended
+        // on the same day has figures that all belong to that day.
+        let dayAfter = CombinedCost.dayString(Date())
+        let sameZone = zoneBefore == TimeZone.current.identifier
+        statsDay = dayBefore == dayAfter && sameZone ? dayBefore : nil
+        statsTimeZoneId = zoneBefore
+        refreshRemoteUsageIfDue()
 
         log.info("[refresh] Usage: weekly=\(self.usageSummary.weeklyMessages) msgs, \(self.activeSessions.count) active sessions, today=$\(String(format: "%.2f", cost.todayCost)) turns=\(activity.conversationTurns)")
 
@@ -996,6 +1023,7 @@ final class AppState: ObservableObject {
         }
 
         isLoggingIn = true
+        loggingInAccountId = account.id
         errorMessage = nil
 
         let result = await credentialGate.withGate("reauth") { () -> ReauthResult in
@@ -1035,6 +1063,7 @@ final class AppState: ObservableObject {
             return result
         }
         isLoggingIn = false
+        loggingInAccountId = nil
 
         guard case .completed(let captured, _) = result else { return }
         // The repaired account usually isn't active any more (we switched

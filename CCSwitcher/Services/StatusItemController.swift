@@ -21,6 +21,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private var stripRefreshCancellables = Set<AnyCancellable>()
     private var isStripRefreshScheduled = false
     private var installed = false
+    /// Clicks in other apps while the popover is up. `.transient` alone stops
+    /// closing it once the popover loses key (after its ⋯ menu or a tooltip),
+    /// because this menu-bar app is not the active app.
+    private var outsideClickMonitor: Any?
 
     func install(appState: AppState, config: MenuBarConfig, locale: Locale) {
         guard !installed else { return }
@@ -106,7 +110,21 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         } else {
             popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
+            // A global monitor only sees events bound for other apps, so
+            // clicks inside the popover and on the status item are untouched.
+            outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
+                matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+            ) { [weak self] _ in
+                Task { @MainActor in self?.popover?.performClose(nil) }
+            }
         }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        if let outsideClickMonitor {
+            NSEvent.removeMonitor(outsideClickMonitor)
+        }
+        outsideClickMonitor = nil
     }
 
     private func makeStripView(appState: AppState, config: MenuBarConfig, locale: Locale) -> AnyView {

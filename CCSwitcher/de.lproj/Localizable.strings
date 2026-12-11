@@ -207,3 +207,6 @@
 "%@ could not switch. Open CCSwitcher+ there to see why." = "%@ konnte nicht wechseln. Öffnen Sie dort CCSwitcher+, um den Grund zu sehen.";
 "No answer from %@, so the switch may or may not have happened. Showing its current state." = "Keine Antwort von %@, daher ist unklar, ob gewechselt wurde. Der aktuelle Stand wird angezeigt.";
 "Save" = "Speichern";
+"Resets %@" = "Zurückgesetzt %@";
+"Full · back %@" = "Voll · wieder %@";
+"in %@" = "in %@";

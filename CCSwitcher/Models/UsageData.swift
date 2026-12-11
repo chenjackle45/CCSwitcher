@@ -54,7 +54,7 @@ struct UsageLimit: Codable {
 
     /// "Fable", "Opus"… for a model-scoped window; nil for account-wide ones.
     var scopeName: String? {
-        scope?.model?.displayName ?? scope?.surface
+        scope?.model?.displayName ?? scope?.model?.id ?? scope?.surface
     }
 }
 
@@ -85,6 +85,11 @@ struct UsageDisplayWindow: Identifiable, Codable, Sendable {
     let resetsAt: String?
 
     var window: UsageWindow { UsageWindow(utilization: utilization, resetsAt: resetsAt) }
+
+    /// Applies to the whole account. The row id keeps the API's kind, so a
+    /// model limit that arrives without any name (an older remote host) is
+    /// still not taken for the account's own weekly.
+    var isAccountWide: Bool { scopeName == nil && !id.hasPrefix("weekly_scoped") }
 }
 
 extension UsageAPIResponse {

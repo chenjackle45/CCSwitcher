@@ -207,3 +207,6 @@
 "%@ could not switch. Open CCSwitcher+ there to see why." = "%@ で切り替えられませんでした。その Mac で CCSwitcher+ を開いて理由を確認してください。";
 "No answer from %@, so the switch may or may not have happened. Showing its current state." = "%@ から応答がないため、切り替えたかどうか不明です。現在の状態を表示します。";
 "Save" = "保存";
+"Resets %@" = "%@ にリセット";
+"Full · back %@" = "上限到達・%@ に復帰";
+"in %@" = "%@後";

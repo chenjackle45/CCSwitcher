@@ -63,6 +63,9 @@ extension Color {
     static let textPrimary = adaptive(light: Color.primary, dark: Color(rgb: 0xF7F3EE))
     /// Secondary text color for card labels and tab unselected state.
     static let textSecondary = adaptive(light: Color.secondary, dark: Color(rgb: 0xF0E8DE).opacity(0.62))
+    /// Quietest text: the who-it-is part of an account's status line, which a
+    /// `Text` concatenation cannot give a `.tertiary` style.
+    static let textTertiary = adaptive(light: Color(nsColor: .tertiaryLabelColor), dark: Color(rgb: 0xF0E8DE).opacity(0.45))
     /// Terracotta text on a terracotta-tinted background.
     static let brandText = UsagePalette.brandText.adaptive
 

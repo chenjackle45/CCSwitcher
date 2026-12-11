@@ -207,3 +207,6 @@
 "%@ could not switch. Open CCSwitcher+ there to see why." = "%@ 切换失败，请在那台 Mac 上打开 CCSwitcher+ 查看原因。";
 "No answer from %@, so the switch may or may not have happened. Showing its current state." = "%@ 没有响应，无法确定是否已切换。以下是它当前的状态。";
 "Save" = "保存";
+"Resets %@" = "%@ 重置";
+"Full · back %@" = "已用满・%@ 恢复";
+"in %@" = "%@后";

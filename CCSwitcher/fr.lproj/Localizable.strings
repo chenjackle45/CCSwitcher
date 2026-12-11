@@ -207,3 +207,6 @@
 "%@ could not switch. Open CCSwitcher+ there to see why." = "%@ n’a pas pu changer de compte. Ouvrez CCSwitcher+ sur ce Mac pour en voir la raison.";
 "No answer from %@, so the switch may or may not have happened. Showing its current state." = "Aucune réponse de %@ : le changement a peut-être eu lieu ou non. Voici son état actuel.";
 "Save" = "Enregistrer";
+"Resets %@" = "Réinitialisé %@";
+"Full · back %@" = "Plein · de retour %@";
+"in %@" = "dans %@";

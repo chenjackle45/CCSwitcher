@@ -10,6 +10,11 @@ enum RemoteClient {
         return RemoteReply.interpretStatus(exitCode: code, stdout: out)
     }
 
+    static func fetchUsage(alias: String) async -> RemoteUsageOutcome {
+        let (code, out) = await run(.usage(), alias: alias, timeout: 20)
+        return RemoteReply.interpretUsage(exitCode: code, stdout: out)
+    }
+
     /// Generous on purpose: the far side answers after its post-switch refresh.
     static func switchAccount(_ id: UUID, alias: String) async -> RemoteSwitchOutcome {
         let (code, out) = await run(.switchTo(id), alias: alias, timeout: 90)

@@ -79,6 +79,10 @@ targets:
       - path: CCSwitcher/Models/Account.swift
       - path: CCSwitcher/Models/String+Obfuscation.swift
       - path: CCSwitcher/Models/UsageData.swift
+      - path: CCSwitcher/Models/UsageResetSummary.swift
+      - path: CCSwitcher/Models/CombinedCost.swift
+      - path: CCSwitcher/Models/CostData.swift
+      - path: CCSwitcher/Models/ActivityData.swift
       - path: CCSwitcher/Models/AutoSwitchConfig.swift
       - path: CCSwitcher/Services/AutoSwitchEngine.swift
       - path: CCSwitcher/Services/SessionFileParser.swift

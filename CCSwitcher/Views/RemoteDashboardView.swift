@@ -142,24 +142,27 @@ struct RemoteDashboardView: View {
                 }
             }
 
-            if let bars = account.bars {
-                UsageBarsView(rows: bars)
-            } else if let error = account.error {
-                Text(errorText(error))
+            // Expired first: a kept sample may still sit under it, but the
+            // sign-in needs fixing whatever the limits do.
+            if account.error == .expired {
+                Text(errorText(.expired))
                     .font(.caption)
-                    .foregroundStyle(error == .expired ? .usageWarning : .textSecondary)
+                    .foregroundStyle(.usageWarning)
+            }
+            if let bars = account.bars {
+                UsageBarsView(rows: bars, sampledAt: account.sampledAt, extraUsageOn: account.extraUsageOn,
+                              isExpired: account.error == .expired)
+            } else if let error = account.error {
+                // Expired is already said above.
+                if error != .expired {
+                    Text(errorText(error))
+                        .font(.caption)
+                        .foregroundStyle(.textSecondary)
+                }
             } else {
                 Text("Waiting for usage data...")
                     .font(.caption)
                     .foregroundStyle(.textSecondary)
-            }
-
-            if let sampledAt = account.sampledAt {
-                HStack(spacing: 3) {
-                    Image(systemName: "clock").font(.caption2)
-                    Text("Updated \(Text(sampledAt, style: .relative)) ago").font(.caption2)
-                }
-                .foregroundStyle(.textSecondary)
             }
         }
         .padding(12)

@@ -3,6 +3,15 @@ import SwiftUI
 /// Full cost breakdown tab with today's card and daily history.
 struct CostDetailView: View {
     @EnvironmentObject private var appState: AppState
+    @AppStorage(RemoteClient.hostAliasKey) private var remoteAlias = ""
+
+    /// Both Macs' days, or this Mac's alone when no remote reply applies.
+    private var combinedDays: [CombinedDay] {
+        CombinedCost.days(local: appState.costSummary.dailyCosts, contribution: appState.remoteContribution,
+                          localToday: todayString())
+    }
+
+    private var hasRemote: Bool { appState.remoteContribution?.isComparable == true }
 
     var body: some View {
         ScrollView {
@@ -20,7 +29,7 @@ struct CostDetailView: View {
 
     private var todayCard: some View {
         let summary = appState.costSummary
-        let today = summary.dailyCosts.first(where: { $0.date == todayString() })
+        let both = appState.combinedToday
 
         return VStack(spacing: 8) {
             HStack {
@@ -33,15 +42,26 @@ struct CostDetailView: View {
                     .foregroundStyle(.textSecondary)
             }
 
-            Text(formatCost(summary.todayCost))
+            Text(formatCost(both.remoteIncluded ? both.total : summary.todayCost))
                 .font(.system(size: 36, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(.textPrimary)
 
-            if let today, !today.modelBreakdown.isEmpty {
+            if both.remoteIncluded {
+                HStack(spacing: 12) {
+                    sourceLegend(String(localized: "This Mac", bundle: L10n.bundle), share: both.local, color: .brand)
+                    sourceLegend(remoteAlias, share: both.remote, color: Self.remoteColor)
+                }
+            } else if let note = appState.remoteUsageNote {
+                Label(note, systemImage: "info.circle")
+                    .font(.caption2)
+                    .foregroundStyle(.textSecondary)
+            }
+
+            if !both.models.isEmpty {
                 Divider()
                 VStack(spacing: 4) {
-                    ForEach(today.modelBreakdown.sorted(by: { $0.value > $1.value }), id: \.key) { model, cost in
+                    ForEach(both.models.sorted(by: { $0.value > $1.value }), id: \.key) { model, cost in
                         HStack {
                             Text(model)
                                 .font(.caption2)
@@ -55,11 +75,11 @@ struct CostDetailView: View {
                 }
 
                 HStack {
-                    Label("\(today.sessionCount) sessions", systemImage: "terminal")
+                    Label("\(both.sessionCount) sessions", systemImage: "terminal")
                         .font(.caption2)
                         .foregroundStyle(.textSecondary)
                     Spacer()
-                    Text("\(formatTokenCount(today.totalTokens)) tokens")
+                    Text("\(formatTokenCount(both.totalTokens)) tokens")
                         .font(.caption2)
                         .foregroundStyle(.textSecondary)
                 }
@@ -71,13 +91,10 @@ struct CostDetailView: View {
     }
 
     private var periodSummaryCards: some View {
-        let costs = appState.costSummary.dailyCosts
+        let days = combinedDays
         let todayStr = todayString()
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-
-        let last7 = costForLastDays(7, costs: costs, today: todayStr, formatter: formatter)
-        let last30 = costForLastDays(30, costs: costs, today: todayStr, formatter: formatter)
+        let last7 = CombinedCost.total(lastDays: 7, of: days, localToday: todayStr)
+        let last30 = CombinedCost.total(lastDays: 30, of: days, localToday: todayStr)
 
         return HStack(spacing: 10) {
             periodCard(title: "Last 7 Days", cost: last7)
@@ -99,18 +116,12 @@ struct CostDetailView: View {
         .cardStyle()
     }
 
-    private func costForLastDays(_ days: Int, costs: [DailyCost], today: String, formatter: DateFormatter) -> Double {
-        guard let todayDate = formatter.date(from: today) else { return 0 }
-        let startDate = Calendar.current.date(byAdding: .day, value: -(days - 1), to: todayDate)!
-        let startStr = formatter.string(from: startDate)
-        return costs.filter { $0.date >= startStr && $0.date <= today }.reduce(0) { $0 + $1.totalCost }
-    }
-
     // MARK: - Daily History
 
     private var dailyHistorySection: some View {
-        let costs = appState.costSummary.dailyCosts
-        let maxCost = costs.map(\.totalCost).max() ?? 1
+        let costs = combinedDays
+        let maxCost = costs.map(\.total).max() ?? 1
+        let shownTotal = costs.reduce(0) { $0 + $1.total }
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -118,11 +129,20 @@ struct CostDetailView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.textSecondary)
                 Spacer()
-                Text("Total: \(formatCost(appState.costSummary.totalCost))")
+                Text("Total: \(formatCost(shownTotal))")
                     .font(.caption2.weight(.medium).monospacedDigit())
                     .foregroundStyle(.textSecondary)
             }
             .padding(.horizontal, 16)
+
+            if hasRemote {
+                HStack(spacing: 12) {
+                    sourceLegend(String(localized: "This Mac", bundle: L10n.bundle), color: .brand)
+                    sourceLegend(remoteAlias, color: Self.remoteColor)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+            }
 
             if costs.isEmpty {
                 VStack(spacing: 12) {
@@ -146,9 +166,10 @@ struct CostDetailView: View {
         }
     }
 
-    private func dailyRow(day: DailyCost, maxCost: Double) -> some View {
+    private func dailyRow(day: CombinedDay, maxCost: Double) -> some View {
         let isToday = day.date == todayString()
-        let barRatio = maxCost > 0 ? day.totalCost / maxCost : 0
+        let localRatio = maxCost > 0 ? (day.local ?? 0) / maxCost : 0
+        let remoteRatio = maxCost > 0 ? (day.remote ?? 0) / maxCost : 0
 
         return HStack(spacing: 8) {
             Text(shortDate(day.date))
@@ -156,20 +177,30 @@ struct CostDetailView: View {
                 .foregroundStyle(isToday ? .brand : .secondary)
                 .frame(width: 40, alignment: .leading)
 
-            Text(formatCost(day.totalCost))
+            Text(formatCost(day.total))
                 .font(.caption2.weight(.medium).monospacedDigit())
                 .foregroundStyle(isToday ? .brand : .primary)
                 .frame(width: 56, alignment: .trailing)
 
             GeometryReader { geo in
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(isToday ? Color.brand : Color.usageNormal.opacity(0.6))
-                    .frame(width: max(2, geo.size.width * barRatio), height: 8)
+                HStack(spacing: 1) {
+                    if day.local != nil {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(hasRemote ? Color.brand : (isToday ? Color.brand : Color.usageNormal.opacity(0.6)))
+                            .frame(width: max(2, geo.size.width * localRatio), height: 8)
+                    }
+                    if day.remote != nil {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(Self.remoteColor)
+                            .frame(width: max(2, geo.size.width * remoteRatio), height: 8)
+                    }
+                }
             }
             .frame(height: 8)
+            .help(dayHelp(day))
 
             // Compact model breakdown
-            Text(day.modelBreakdown.keys.sorted().joined(separator: ", "))
+            Text(day.models.joined(separator: ", "))
                 .font(.system(size: 8))
                 .foregroundStyle(.textSecondary)
                 .frame(width: 50, alignment: .trailing)
@@ -214,6 +245,30 @@ struct CostDetailView: View {
             .cardStyle()
             .sectionPadding()
         }
+    }
+
+    // MARK: - Sources
+
+    private static let remoteColor = Color.usageNormal.opacity(0.55)
+
+    /// `share`: that Mac's figure, "no record" when it kept none; omitted
+    /// for a plain colour key.
+    private func sourceLegend(_ name: String, share: Double?? = .none, color: Color) -> some View {
+        HStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 8, height: 8)
+            Text(share.map { "\(name) \(UsageDashboardView.share($0))" } ?? name)
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.textSecondary)
+                .lineLimit(1)
+        }
+    }
+
+    /// Hover text: each Mac's share, and which one kept no record that day.
+    private func dayHelp(_ day: CombinedDay) -> String {
+        guard hasRemote else { return formatCost(day.total) }
+        let mine = day.local.map(formatCost) ?? String(localized: "no record", bundle: L10n.bundle)
+        let theirs = day.remote.map(formatCost) ?? String(localized: "no record", bundle: L10n.bundle)
+        return String(localized: "This Mac \(mine) · \(remoteAlias) \(theirs)", bundle: L10n.bundle)
     }
 
     // MARK: - Helpers

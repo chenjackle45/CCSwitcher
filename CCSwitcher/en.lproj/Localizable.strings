@@ -207,3 +207,6 @@
 "%@ could not switch. Open CCSwitcher+ there to see why." = "%@ could not switch. Open CCSwitcher+ there to see why.";
 "No answer from %@, so the switch may or may not have happened. Showing its current state." = "No answer from %@, so the switch may or may not have happened. Showing its current state.";
 "Save" = "Save";
+"Resets %@" = "Resets %@";
+"Full · back %@" = "Full · back %@";
+"in %@" = "in %@";
